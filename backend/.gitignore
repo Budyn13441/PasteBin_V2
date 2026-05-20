@@ -42,3 +42,6 @@ out/
 ### Backend Data ###
 backend-data/
 
+### Logs ###
+*.log
+
