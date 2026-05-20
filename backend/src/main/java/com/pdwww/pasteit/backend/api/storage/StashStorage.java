@@ -389,7 +389,8 @@ public class StashStorage {
             while ((entry = content.getNextEntry()) != null) {
                 hasEntries = true;
                 ValidationPatterns.verifyZipEntry(entry.getName());
-                Path resultPath = dirPath.resolve(entry.getName()).normalize();
+                String entryPathNormalized = entry.getName().replace('\\', '/');
+                Path resultPath = dirPath.resolve(entryPathNormalized).normalize();
                 logger.fine("Processing zip entry: " + entry.getName() + " | resultPath: " + resultPath.toString());
                 if (entry.isDirectory()) {
                     try {
@@ -485,9 +486,10 @@ public class StashStorage {
                 @Override
                 public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
                     Path relativePath = targetPath.relativize(file).normalize();
+                    String entryName = relativePath.toString().replace('\\', '/');
                     logger.fine(
                             "Adding file to zip: " + file.toString() + " | relativePath: " + relativePath.toString());
-                    ZipEntry entry = new ZipEntry(relativePath.toString());
+                    ZipEntry entry = new ZipEntry(entryName);
                     stream.putNextEntry(entry);
                     Files.copy(file, stream);
                     stream.closeEntry();
@@ -515,10 +517,15 @@ public class StashStorage {
         }
 
         if (format.equals("zip")) {
-            if (Files.isDirectory(targetPath)) {
-                downloadDirectory(path, new ZipOutputStream(output));
-            } else {
-                downloadFileAsZip(path, new ZipOutputStream(output));
+            try (ZipOutputStream zipStream = new ZipOutputStream(output)) {
+                if (Files.isDirectory(targetPath)) {
+                    downloadDirectory(path, zipStream);
+                } else {
+                    downloadFileAsZip(path, zipStream);
+                }
+            } catch (Exception e) {
+                logger.severe("Failed to download as zip: " + e.getMessage());
+                throw new ServerResourceException("Failed to download as zip", e);
             }
         } else {
             if (Files.isDirectory(targetPath)) {

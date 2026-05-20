@@ -19,15 +19,13 @@ public final class ValidationPatterns {
 	}
 
 	/**
-	 * Valid absolute paths:
-	 * /a, /a/b, /file.txt, /, /a/b/file.txt/
-	 *
 	 * Rules:
 	 * - Must start with '/'
-	 * - No '.' or '..' segments
-	 * - Allowed: letters, digits, '_', '-', '.', space
+	 * - Disallow '.' and '..' path segments
+	 * - Allow any characters in segments (Unicode included)
 	 */
-	public static final String ABSOLUTE_PATH_REGEX = "^/(?!.*(?:^|/)\\.\\.?(/|$))([A-Za-z0-9._\\- ]+/)*[A-Za-z0-9._\\- ]*/?$";
+	public static final String ABSOLUTE_PATH_REGEX =
+			"^/(?!.*(?:^|/)\\.\\.?(/|$)).*$";
 
 	public static void verifyAbsolutePath(String path) {
 		if (path == null || !path.matches(ABSOLUTE_PATH_REGEX)) {
@@ -42,10 +40,13 @@ public final class ValidationPatterns {
 	 * Rules:
 	 * - No leading '/'
 	 * - No '.' or '..' segments
-	 * - No control chars or backslashes
+	 * - No backslashes
+	 * - No control characters
 	 * - Length 1–255
+	 * - Unicode allowed
 	 */
-	public static final String ZIP_ENTRY_REGEX = "^(?!/)(?!.*(?:^|/)\\.\\.?(/|$))[^\\p{Cntrl}\\\\]{1,255}$";
+	public static final String ZIP_ENTRY_REGEX =
+			"^(?!/)(?!.*(?:^|/)\\.\\.?(/|$))(?!.*//)[^\\p{Cntrl}\\\\]{1,255}$";
 
 	public static void verifyZipEntry(String entry) {
 		if (entry == null || !entry.matches(ZIP_ENTRY_REGEX)) {
@@ -58,12 +59,14 @@ public final class ValidationPatterns {
 	 * file.txt, archive.tar.gz, image
 	 *
 	 * Rules:
-	 * - No '/', '\', or control chars
+	 * - No '/' or '\'
+	 * - No control characters
 	 * - Must not be '.' or '..'
-	 * - Allows multiple extensions
+	 * - Unicode allowed
 	 * - Length 1–255
 	 */
-	public static final String FILE_NAME_REGEX = "^(?!\\.\\.?$)[^/\\\\\\p{Cntrl}]{1,255}$";
+	public static final String FILE_NAME_REGEX =
+			"^(?!\\.\\.?$)[^/\\\\\\p{Cntrl}]{1,255}$";
 
 	public static void verifyFileName(String name) {
 		if (name == null || !name.matches(FILE_NAME_REGEX)) {
@@ -99,7 +102,7 @@ public final class ValidationPatterns {
 			throw new IllegalArgumentException("Null input");
 		}
 
-		// normalize view path (strip leading slash so it becomes relative)
+		// Normalize leading slash (make relative path)
 		String normalizedView = viewPath.startsWith("/")
 				? viewPath.substring(1)
 				: viewPath;
