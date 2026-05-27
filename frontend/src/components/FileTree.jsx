@@ -72,7 +72,7 @@ function TreeNode({ node, code, isReadOnly, onPreview, withRefresh, onError, dep
       for (const file of files) {
         const data = await file.arrayBuffer()
         const zipPath = file.webkitRelativePath.split('/').slice(1).join('/')
-		zip.file(zipPath, data)
+        zip.file(zipPath, data)
       }
       const folderName = files[0].webkitRelativePath.split('/')[0]
       const zipBlob = await zip.generateAsync({ type: 'blob' })
@@ -112,6 +112,11 @@ function TreeNode({ node, code, isReadOnly, onPreview, withRefresh, onError, dep
   }
 
   const indent = depth * 20
+
+  // Sort children alphabetically by name
+  const sortedChildren = node.children
+    ? [...node.children].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }))
+    : []
 
   return (
     <div className={styles.nodeWrapper}>
@@ -162,12 +167,7 @@ function TreeNode({ node, code, isReadOnly, onPreview, withRefresh, onError, dep
           </button>
         )}
 
-        {!isDir && category && (
-          <span className={`${styles.cat} ${styles[`cat${category}`]}`}>
-            {category}
-          </span>
-        )}
-
+        {/* File size */}
         {!isDir && node.file?.size != null && (
           <span className={styles.size}>{formatSize(node.file.size)}</span>
         )}
@@ -217,6 +217,7 @@ function TreeNode({ node, code, isReadOnly, onPreview, withRefresh, onError, dep
             <IconZip />
           </ActionBtn>
 
+          {/* Category selector for files — only dropdown, no badge */}
           {!isDir && !isReadOnly && (
             <select
               className={styles.catSelect}
@@ -263,9 +264,10 @@ function TreeNode({ node, code, isReadOnly, onPreview, withRefresh, onError, dep
         </div>
       )}
 
-      {isDir && expanded && node.children?.length > 0 && (
+      {/* Children — sorted alphabetically */}
+      {isDir && expanded && sortedChildren.length > 0 && (
         <div>
-          {node.children.map(child => (
+          {sortedChildren.map(child => (
             <TreeNode
               key={child.path}
               node={child}
@@ -281,7 +283,7 @@ function TreeNode({ node, code, isReadOnly, onPreview, withRefresh, onError, dep
         </div>
       )}
 
-      {isDir && expanded && (!node.children || node.children.length === 0) && !creatingFolder && (
+      {isDir && expanded && sortedChildren.length === 0 && !creatingFolder && (
         <div className={styles.emptyHint} style={{ paddingLeft: `${12 + indent + 28}px` }}>
           {isReadOnly ? 'Empty folder' : 'Empty — upload files or create a folder'}
         </div>
